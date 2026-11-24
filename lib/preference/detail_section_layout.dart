@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
+import '../data/services/jellyfin_enhanced_reviews_service.dart';
 import '../data/services/plugin_sync_service.dart';
 import '../l10n/app_localizations.dart';
 import '../util/platform_detection.dart';
@@ -256,12 +257,15 @@ enum DetailSection {
       this == DetailSection.seerrPersonCrew;
 
   /// Whether this device and server can show it at all. A TV has no browser
-  /// to open a person's links in, and reviews need a plugin that serves them.
+  /// to open a person's links in, and reviews need a plugin that serves them,
+  /// Moonbase for TMDB's or Jellyfin Enhanced for the server's own.
   bool get isOffered => switch (this) {
     DetailSection.personLinks => !PlatformDetection.isTV,
     DetailSection.reviews =>
-      GetIt.instance.isRegistered<PluginSyncService>() &&
-          GetIt.instance<PluginSyncService>().tmdbReviewsAvailable,
+      (GetIt.instance.isRegistered<PluginSyncService>() &&
+          GetIt.instance<PluginSyncService>().tmdbReviewsAvailable) ||
+      (GetIt.instance.isRegistered<JellyfinEnhancedReviewsService>() &&
+          GetIt.instance<JellyfinEnhancedReviewsService>().available),
     _ when group == DetailSectionGroup.seerr =>
       GetIt.instance.isRegistered<PluginSyncService>() &&
           GetIt.instance<PluginSyncService>().seerrAvailable,

@@ -26,6 +26,7 @@ import '../utils/playlist_utils.dart';
 import '../../preference/seerr_preferences.dart';
 import '../../util/episode_playability.dart';
 import '../../util/trace.dart';
+import '../services/jellyfin_enhanced_reviews_service.dart';
 import '../services/plugin_sync_service.dart';
 import '../services/user_data_sync.dart';
 import '../services/seerr/seerr_api_models.dart';
@@ -362,8 +363,87 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   List<AggregatedItem> _similar = const [];
   List<AggregatedItem> get similar => _similar;
-  List<TmdbReview> _reviews = const [];
-  List<TmdbReview> get reviews => _reviews;
+  List<TmdbReview> _tmdbReviews = const [];
+  List<ServerReview> _serverReviews = const [];
+
+  /// The reviews to show: this server's own from Jellyfin Enhanced first, then
+  /// TMDB's. Server reviews are rated out of five and shown out of ten, the
+  /// way TMDB's are.
+  List<TmdbReview> get reviews => _reviews ??= [
+    for (final r in _serverReviews)
+      (
+        author: r.userName,
+        rating: r.rating == null ? null : r.rating! * 2,
+        content: r.content,
+        createdAt: r.updatedAt ?? r.createdAt,
+        // Jellyfin serves user pictures without a token. Someone without one
+        // gets a 404, and the card falls back to their initial.
+        avatarUrl: _client.imageApi.getUserImageUrl(r.userId),
+        url: null,
+      ),
+    ..._tmdbReviews,
+  ];
+  List<TmdbReview>? _reviews;
+
+  JellyfinEnhancedReviewsService? get _serverReviewsService =>
+      GetIt.instance.isRegistered<JellyfinEnhancedReviewsService>()
+      ? GetIt.instance<JellyfinEnhancedReviewsService>()
+      : null;
+
+  ({String mediaType, String tmdbKey})? get _serverReviewTarget {
+    final item = _item;
+    final type = item?.type;
+    if (type == null) return null;
+    return serverReviewTarget(type: type, tmdbId: item!.tmdbId);
+  }
+
+  /// Whether this user can leave a review of this title on the server.
+  bool get canWriteServerReview =>
+      _client.serverType == ServerType.jellyfin &&
+      (_serverReviewsService?.available ?? false) &&
+      _serverReviewTarget != null;
+
+  /// The review this user already left here, if any.
+  ServerReview? get ownServerReview {
+    final userId = _client.userId;
+    for (final r in _serverReviews) {
+      if (isOwnServerReview(r, userId)) return r;
+    }
+    return null;
+  }
+
+  /// Saves this user's review of the title, then reads the reviews again so
+  /// the list shows it. Throws when the plugin refuses.
+  Future<void> saveServerReview({
+    required String content,
+    double? rating,
+  }) async {
+    final service = _serverReviewsService;
+    final target = _serverReviewTarget;
+    if (service == null || target == null) return;
+    await service.saveReview(
+      _client,
+      mediaType: target.mediaType,
+      tmdbKey: target.tmdbKey,
+      content: content,
+      rating: rating,
+    );
+    await loadServerReviews();
+  }
+
+  /// Deletes this user's review of the title. Throws when the plugin refuses.
+  Future<void> deleteServerReview() async {
+    final service = _serverReviewsService;
+    final target = _serverReviewTarget;
+    if (service == null || target == null) return;
+    await service.deleteReview(
+      _client,
+      mediaType: target.mediaType,
+      tmdbKey: target.tmdbKey,
+    );
+    await loadServerReviews();
+  }
+
   bool _similarInitialLoadComplete = false;
   bool get similarInitialLoadComplete => _similarInitialLoadComplete;
 
@@ -2757,13 +2837,40 @@ class ItemDetailViewModel extends ChangeNotifier {
         ).shows(DetailSection.reviews)) {
       return;
     }
+    unawaited(loadServerReviews());
     final reviews = await _tmdbRepository.getReviews(
       tmdbId: tmdbId,
       type: item.type == 'Series' ? 'tv' : 'movie',
       language: currentAppLocale().toLanguageTag(),
     );
     if (reviews == null || reviews.isEmpty || _item?.id != item.id) return;
-    _reviews = reviews;
+    if (_isDisposed) return;
+    _tmdbReviews = reviews;
+    _reviews = null;
+    notifyListeners();
+  }
+
+  /// Reads the server's own reviews from Jellyfin Enhanced again. A failed
+  /// read keeps what was there, so a blip doesn't empty the list.
+  Future<void> loadServerReviews() async {
+    final item = _item;
+    final service = _serverReviewsService;
+    final target = _serverReviewTarget;
+    if (item == null ||
+        service == null ||
+        target == null ||
+        !service.available ||
+        _client.serverType != ServerType.jellyfin) {
+      return;
+    }
+    final reviews = await service.getReviews(
+      _client,
+      mediaType: target.mediaType,
+      tmdbKey: target.tmdbKey,
+    );
+    if (reviews == null || _isDisposed || _item?.id != item.id) return;
+    _serverReviews = reviews;
+    _reviews = null;
     notifyListeners();
   }
 

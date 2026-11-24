@@ -17276,6 +17276,38 @@
   "@readOnTmdb": {
     "description": "Button in an opened review that opens the review on the TMDB website"
   },
+  "serverReview": "Review",
+  "@serverReview": {
+    "description": "Details screen action button that opens the dialog to write or edit your own review of the title on this server (Jellyfin Enhanced plugin)"
+  },
+  "serverReviewWrite": "Write a review",
+  "@serverReviewWrite": {
+    "description": "Title of the dialog where you write a review of the title that other users of this server can read"
+  },
+  "serverReviewEdit": "Edit your review",
+  "@serverReviewEdit": {
+    "description": "Title of the review dialog when you already reviewed the title"
+  },
+  "serverReviewHint": "What did you think?",
+  "@serverReviewHint": {
+    "description": "Placeholder in the empty text field of the review dialog"
+  },
+  "serverReviewNoRating": "No rating",
+  "@serverReviewNoRating": {
+    "description": "Shown under the stars in the review dialog when no stars are picked, since a review can be text only"
+  },
+  "serverReviewDelete": "Delete review",
+  "@serverReviewDelete": {
+    "description": "Action in the review dialog that deletes your review of the title"
+  },
+  "serverReviewSaveFailed": "Could not save your review",
+  "@serverReviewSaveFailed": {
+    "description": "Error shown when the server refuses or fails to save a review"
+  },
+  "serverReviewDeleteFailed": "Could not delete your review",
+  "@serverReviewDeleteFailed": {
+    "description": "Error shown when the server fails to delete a review"
+  },
   "addServerButtonSubtitle": "By address, or with a Plex or Emby Connect account",
   "@addServerButtonSubtitle": {
     "description": "Second line of the Add Server button on the server screen"

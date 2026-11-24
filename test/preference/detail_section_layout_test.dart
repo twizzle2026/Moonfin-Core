@@ -1,12 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:moonfin/data/services/jellyfin_enhanced_reviews_service.dart';
 import 'package:moonfin/data/services/plugin_sync_service.dart';
 import 'package:moonfin/preference/detail_section_layout.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/util/platform_detection.dart';
 
 class _PluginSync extends Mock implements PluginSyncService {}
+
+class _ServerReviews extends Mock implements JellyfinEnhancedReviewsService {}
 
 void main() {
   tearDown(() => GetIt.instance.reset());
@@ -111,6 +114,22 @@ void main() {
     expect(DetailSection.reviews.isOffered, isFalse);
 
     when(() => plugin.tmdbReviewsAvailable).thenReturn(true);
+    expect(DetailSection.reviews.isOffered, isTrue);
+  });
+
+  test('reviews are offered when Jellyfin Enhanced serves its own', () {
+    final plugin = _PluginSync();
+    when(() => plugin.tmdbReviewsAvailable).thenReturn(false);
+    GetIt.instance.registerSingleton<PluginSyncService>(plugin);
+    final serverReviews = _ServerReviews();
+    when(() => serverReviews.available).thenReturn(false);
+    GetIt.instance.registerSingleton<JellyfinEnhancedReviewsService>(
+      serverReviews,
+    );
+
+    expect(DetailSection.reviews.isOffered, isFalse);
+
+    when(() => serverReviews.available).thenReturn(true);
     expect(DetailSection.reviews.isOffered, isTrue);
   });
 

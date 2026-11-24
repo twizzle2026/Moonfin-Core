@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../../data/services/incomplete_recordings_service.dart';
+import '../../../data/services/jellyfin_enhanced_reviews_service.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../data/services/recording_owners_service.dart';
 import '../../../l10n/app_localizations.dart';
@@ -35,6 +36,7 @@ enum DetailButton {
   watched('watched'),
   favorite('favorite'),
   personalRating('personalRating'),
+  serverReview('serverReview'),
   playlist('playlist'),
   download('download'),
   deleteFiles('deleteFiles'),
@@ -83,6 +85,7 @@ enum DetailButton {
       DetailButton.seerrManage =>
         GetIt.instance<PluginSyncService>().seerrAvailable,
       DetailButton.watchWithGroup => _syncPlayAvailable,
+      DetailButton.serverReview => _serverReviewsAvailable,
       DetailButton.keepAsComplete =>
         _incompleteRecordingsSupported && canManageLiveTv(),
       DetailButton.addToMyRecordings =>
@@ -143,6 +146,17 @@ enum DetailButton {
     }
   }
 
+  /// Reviews are the Jellyfin Enhanced plugin's, and only when its admin
+  /// turned user reviews on.
+  static bool get _serverReviewsAvailable {
+    try {
+      return GetIt.instance.isRegistered<JellyfinEnhancedReviewsService>() &&
+          GetIt.instance<JellyfinEnhancedReviewsService>().available;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static bool get _syncPlayAvailable {
     try {
       if (GetIt.instance.isRegistered<SyncPlayManager>()) {
@@ -171,6 +185,7 @@ enum DetailButton {
     DetailButton.watched => Icons.check_circle_outline,
     DetailButton.favorite => Icons.favorite_border,
     DetailButton.personalRating => Icons.star_outline,
+    DetailButton.serverReview => Icons.rate_review_outlined,
     DetailButton.playlist => Icons.playlist_add,
     DetailButton.download => Icons.download_for_offline,
     DetailButton.deleteFiles => Icons.delete_outline,
@@ -196,6 +211,7 @@ enum DetailButton {
     DetailButton.watched => l10n.watched,
     DetailButton.favorite => l10n.favorite,
     DetailButton.personalRating => l10n.rate,
+    DetailButton.serverReview => l10n.serverReview,
     DetailButton.playlist => l10n.addToPlaylist,
     DetailButton.download => l10n.download,
     DetailButton.deleteFiles => l10n.deleteDownloadedFiles,

@@ -116,6 +116,7 @@ import '../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../widgets/horizontal_scroll_section.dart';
 import '../../widgets/rating_display.dart';
 import '../../widgets/personal_rating_dialog.dart';
+import '../../widgets/server_review_dialog.dart';
 import '../../widgets/track_action_dialog.dart';
 import '../../widgets/track_selector_dialog.dart';
 import '../../widgets/remote_play_to_session_dialog.dart';
@@ -7264,6 +7265,20 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
   }
 
+  /// Reads the reviews again first, so the dialog starts from the user's own
+  /// review even when the Reviews section is hidden and never loaded them.
+  Future<void> _showServerReviewDialog(BuildContext context) async {
+    await viewModel.loadServerReviews();
+    if (!context.mounted) return;
+    await ServerReviewDialog.show(
+      context,
+      existing: viewModel.ownServerReview,
+      onSave: (content, rating) =>
+          viewModel.saveServerReview(content: content, rating: rating),
+      onDelete: viewModel.deleteServerReview,
+    );
+  }
+
   @override
   void didUpdateWidget(covariant DetailActionButtons oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -7874,6 +7889,17 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               ? () {}
               : () => _showPersonalRatingDialog(context),
           isActive: _displayRatingLikes(item) != null,
+          activeColor: Colors.amber,
+        ),
+      // Asks the button first, which is off unless the plugin answered.
+      if (shows(DetailButton.serverReview) && viewModel.canWriteServerReview)
+        DetailButton.serverReview: _DetailActionButton(
+          label: l10n.serverReview,
+          icon: viewModel.ownServerReview == null
+              ? Icons.rate_review_outlined
+              : Icons.rate_review,
+          onPressed: () => _showServerReviewDialog(context),
+          isActive: viewModel.ownServerReview != null,
           activeColor: Colors.amber,
         ),
       if (!isBook &&

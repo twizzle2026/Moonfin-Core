@@ -44,6 +44,7 @@ import '../../data/services/media_server_client_factory.dart';
 import '../services/silo_household.dart';
 import '../services/silo_token_storage.dart';
 import '../../data/services/achievements_service.dart';
+import '../../data/services/jellyfin_enhanced_reviews_service.dart';
 import '../../data/services/item_membership_service.dart';
 import '../../data/services/plex_tv_service.dart';
 import '../../data/services/plugin_sync_service.dart';
@@ -304,6 +305,9 @@ class SessionRepository {
     if (GetIt.instance.isRegistered<AchievementsService>()) {
       GetIt.instance<AchievementsService>().reset();
     }
+    if (GetIt.instance.isRegistered<JellyfinEnhancedReviewsService>()) {
+      GetIt.instance<JellyfinEnhancedReviewsService>().reset();
+    }
     if (GetIt.instance.isRegistered<ServerMessagesService>()) {
       GetIt.instance<ServerMessagesService>().clear();
     }
@@ -531,6 +535,13 @@ class SessionRepository {
         achievements.refreshAvailability(client).then((available) {
           if (available) achievements.startPolling(client);
         }),
+      );
+    }
+    if (GetIt.instance.isRegistered<JellyfinEnhancedReviewsService>()) {
+      unawaited(
+        GetIt.instance<JellyfinEnhancedReviewsService>().refreshAvailability(
+          client,
+        ),
       );
     }
 
@@ -1081,6 +1092,9 @@ class SessionRepository {
     }
     if (GetIt.instance.isRegistered<AchievementsService>()) {
       GetIt.instance<AchievementsService>().reset();
+    }
+    if (GetIt.instance.isRegistered<JellyfinEnhancedReviewsService>()) {
+      GetIt.instance<JellyfinEnhancedReviewsService>().reset();
     }
     if (GetIt.instance.isRegistered<ServerMessagesService>()) {
       GetIt.instance<ServerMessagesService>().clear();

@@ -41,6 +41,7 @@ import '../../data/services/cast/google_cast_provider.dart';
 import '../../data/services/cast/native_cast_channel.dart';
 import '../../data/services/cast/remote_session_cast_provider.dart';
 import '../../data/services/achievements_service.dart';
+import '../../data/services/jellyfin_enhanced_reviews_service.dart';
 import '../../data/services/incomplete_recordings_service.dart';
 import '../../data/services/recording_owners_service.dart';
 import '../../data/services/server_messages_service.dart';
@@ -240,6 +241,10 @@ void registerAppModule() {
   );
   _getIt.registerLazySingleton(
     () => AchievementsService(),
+    dispose: (service) => service.dispose(),
+  );
+  _getIt.registerLazySingleton(
+    () => JellyfinEnhancedReviewsService(),
     dispose: (service) => service.dispose(),
   );
   _getIt.registerLazySingleton(
